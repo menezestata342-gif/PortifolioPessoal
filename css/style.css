@@ -259,24 +259,17 @@ address {
 .info-title {
   font-family: 'Space Grotesk', sans-serif;
   font-size: clamp(2.3rem, 5vw, 3.8rem);
-  line-height: 0.88;
+  line-height: 1.08;
   margin-bottom: 1.25rem;
 }
 
 .info-title span {
   color: var(--color-accent);
-
 }
 
 .info-text {
   color: var(--color-text-secondary);
   margin-bottom: 2rem;
-}
-
-.info-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
 }
 
 /* ==========================================================================
@@ -372,12 +365,5 @@ address {
   padding: 20px;
   border: 1px solid #2b444b;
   border-radius: 15px;
-  background-color:#1c2f3b
-}
-.info-hab{
-  margin-top: 4px;
-  padding: 4px;
-  border: 1px solid #2b444b;
-  border-radius: 14px;
   background-color:#1c2f3b
 }
