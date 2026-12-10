@@ -367,3 +367,53 @@ address {
   border-radius: 15px;
   background-color:#1c2f3b
 }
+/* Botão de voltar no topo da página */
+.btn-voltar {
+  position: fixed;
+  top: 0.5rem;
+  left: 1rem;
+  z-index: 100;
+}
+/* Cartõezinhos do Sobre */
+.mini-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.mini-card {
+  padding: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.mini-card:hover {
+  transform: translateY(-4px);
+  border-color: #5fd3e8;
+}
+
+.mini-card small {
+  font-family: "JetBrains Mono", monospace;
+  color: #5fd3e8;
+}
+
+.mini-card p {
+  margin: 0.4rem 0 0;
+}
+
+/* Fundo preto com brilho azul na altura toda */
+html {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 85% 30%, rgba(95, 211, 232, 0.2), transparent 50%),
+    #0b0b0f;
+  background-attachment: fixed;
+}
+

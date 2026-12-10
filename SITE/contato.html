@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contato - Thais Menezes</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="AULA Whatsapp/style.css">
+</head>
+<body>
+  <header id="topo" class="site-header" data-site-header>
+    <div class="container header-inner">
+      <a href="index.html" class="btn-voltar">⇦ Voltar á pagina inicial</a>
+
+      <input type="checkbox" id="nav-toggle" class="nav-toggle-input" aria-label="Abrir ou fechar menu de navegação" data-nav-checkbox>
+      <label for="nav-toggle" class="nav-toggle-btn" aria-controls="primary-navigation" data-nav-toggle>
+        <span class="hamburger-lines" aria-hidden="true"></span>
+        <span class="sr-only">Menu</span>
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <section class="pagina">
+      <div class="container">
+        <section id="contato" class="contato-box">
+          <h2>Entre em Contato</h2>
+          <p>Preencha os campos abaixo para iniciar uma conversa direta comigo no WhatsApp:</p>
+          <form id="formContato">
+            <input type="text" id="nomeVisitante" placeholder="Seu nome ou empresa">
+            <textarea id="msgVisitante" rows="4" placeholder="Escreva sua mensagem..."></textarea>
+
+            <p id="feedbackContato"></p>
+
+            <button type="submit">Enviar via WhatsApp</button>
+          </form>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script src="AULA Whatsapp/script.js"></script>
+</body>
+</html>
