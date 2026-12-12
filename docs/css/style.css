@@ -412,8 +412,17 @@ html {
 body {
   min-height: 100vh;
   background:
-    radial-gradient(circle at 85% 30%, rgba(95, 211, 232, 0.2), transparent 50%),
+    radial-gradient(circle at 85% 30%, rgb(0, 82, 117), transparent 50%),
     #0b0b0f;
   background-attachment: fixed;
 }
+
+.badge:hover{transform: translateY(-3px);
+
+}
+
+.projeto img { width: 100%; height: auto; border-radius: 8px; display: block; margin-bottom: 1rem; }
+.projeto-tags { font-family: "JetBrains Mono", monospace; font-size: .85rem; opacity: .75; }
+.projeto-links { display: flex; gap: 1rem; margin-top: 1rem; }
+.projeto-links a { text-decoration: underline; }
 

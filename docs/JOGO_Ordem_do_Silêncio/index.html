@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ordem do Silêncio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="jogo"></canvas>
+  <div id="susto"></div>
+  <div id="hud" hidden>
+    <div><b id="fase"></b><br><span id="codigo"></span><br><span id="itens"></span></div>
+    <span id="aviso"></span>
+    <span id="modo"></span>
+  </div>
+  <aside id="diario" hidden><h3>Pistas encontradas</h3><ul id="lista"></ul></aside>
+  <p id="dica" hidden></p>
+  <h2 id="titulo"></h2>
+
+  <!-- painel de senha da saída -->
+  <div id="modal" hidden>
+    <p>Painel da saída — digite o código</p>
+    <div id="tela"></div>
+    <div id="teclas"></div>
+    <button id="mx">Fechar</button>
+  </div>
+
+  <main id="ajuda" class="tela">
+    <h2>Como jogar</h2>
+    <div class="cols">
+      <div><h3>Objetivo</h3>
+        <p>Fugir do Hospital Santa Clara em 8 fases, sem ser pego pelos zumbis.</p>
+        <ol>
+          <li>Chegue perto de armários, mesas e camas e aperte <b>E</b> para revistar.</li>
+          <li>As pistas mostram dígitos do código, uma <b>chave</b> (portas vermelhas) e um <b>pé de cabra</b> (barricadas de caixas).</li>
+          <li>Com o código completo, aperte <b>E</b> no painel verde da saída e digite a senha.</li>
+          <li>Senha errada ou barricada derrubada faz barulho e atrai os zumbis.</li>
+        </ol></div>
+      <div><h3>Controles</h3>
+        <p><b>W A S D</b> andar · <b>Shift</b> correr<br><b>Espaço</b> pular · <b>Mouse</b> olhar (clique na tela)<br><b>E</b> interagir · <b>F</b> lanterna<br><b>H</b> abrir esta ajuda de novo</p>
+        <h3>2 jogadores</h3>
+        <p>Um clica em <b>Criar sala</b> e passa o código de 4 letras. O outro digita o código e entra, de outro computador. As pistas e as portas abertas são compartilhadas.</p></div>
+    </div>
+    <button id="fechaAjuda">Entendi</button>
+  </main>
+
+  <main id="fimtela" class="tela" hidden>
+    <h2 id="fimtxt"></h2>
+    <div class="botoes"><button id="again"></button></div>
+  </main>
+
+  <main id="menu" class="tela">
+    <h1>ORDEM DO SILÊNCIO</h1>
+    <p class="sub">Hospital Santa Clara. Os pacientes não estão mais dormindo.<br>Revistem armários, mesas e camas atrás de pistas, abram o caminho e digitem o código da saída. 8 fases, cada uma mais difícil.</p>
+    <div class="botoes">
+      <button id="um">1 jogador</button>
+      <button id="criar">Criar sala (2 jogadores)</button>
+    </div>
+    <div class="botoes">
+      <input id="cod" maxlength="4" placeholder="CÓDIGO" aria-label="Código da sala">
+      <button id="entrar">Entrar na sala</button>
+    </div>
+    <p class="sub" id="status"></p>
+    <p class="controles">W A S D andar · Shift correr · mouse olhar (clique na tela) · E interagir · F lanterna</p>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
