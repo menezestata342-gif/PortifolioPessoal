@@ -36,3 +36,24 @@ button { cursor: pointer; } button:hover, button:focus-visible { background: var
 #ajuda .cols { display: flex; gap: 2.5rem; flex-wrap: wrap; justify-content: center; max-width: 52rem; text-align: left; line-height: 1.65; }
 #ajuda .cols > div { flex: 1 1 20rem; }
 #ajuda ol { padding-left: 1.2rem; }
+
+/* ===== ACRESCENTADO: aviso de celular (fica por cima de todas as telas) ===== */
+.aviso-mobile { z-index: 10; }
+
+/* ===== ACRESCENTADO: botão voltar ===== */
+.btn-voltar-jogo {
+  font: inherit;
+  font-size: 1.05rem;
+  color: var(--osso);
+  text-decoration: none;
+  background: transparent;
+  border: 1px solid var(--sangue);
+  padding: .7rem 1.6rem;
+  cursor: pointer;
+}
+
+.btn-voltar-jogo:hover,
+.btn-voltar-jogo:focus-visible {
+  background: var(--sangue);
+  outline: none;
+}

@@ -97,3 +97,21 @@
     }
 
 }
+
+/* ===== ACRESCENTADO: mostrar a imagem do jogo inteira ===== */
+.projeto-imagem {
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  background: #000;
+  overflow: hidden;
+}
+
+.projeto-imagem img {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  object-fit: contain !important;
+}

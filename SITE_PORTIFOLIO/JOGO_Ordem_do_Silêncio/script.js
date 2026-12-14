@@ -293,3 +293,524 @@ function loop(t) {
   rede -= dt; if (rede < 0) { rede = .066; enviar({ t: "p", x: eu.x, y: eu.y, z: eu.z, yaw: eu.yaw }); if (host) enviar({ t: "z", a: zumbis.flatMap(z => [z.x, z.z, z.g.rotation.y]) }); }
   R.render(cena, cam);
 }
+
+// ===== ACRESCENTADO: BICHOS (ratos e morcegos) =====
+let bichos = [];
+
+function criarBicho(tipo) {
+  const g = new THREE.Group();
+  const pelo = std(tipo === "rato" ? 0x3b3330 : 0x15131a, 1);
+  const olho = new THREE.MeshBasicMaterial({ color: 0xff2a1a });
+  const b = { tipo, g, x: 0, z: 0, ang: Math.random() * 6.28, t: 0, parado: false, asas: [], fase: Math.random() * 10, voo: 2.1 + Math.random() * .6 };
+
+  if (tipo === "rato") {
+    caixa(.28, .2, .55, pelo, 0, .14, 0, g);                 // corpo
+    caixa(.18, .15, .2, pelo, 0, .14, .34, g);               // cabeça
+    caixa(.04, .04, .45, std(0x7a5a5a, 1), 0, .1, -.48, g); // rabo
+    [-.05, .05].forEach(x => { const o = new THREE.Mesh(new THREE.BoxGeometry(.03, .03, .02), olho); o.position.set(x, .18, .45); g.add(o); });
+  } else {
+    caixa(.14, .12, .3, pelo, 0, 0, 0, g);                   // corpo
+    [-1, 1].forEach(l => {                                   // asas
+      const asa = new THREE.Group(); asa.position.set(l * .07, .02, 0); g.add(asa);
+      caixa(.55, .02, .3, pelo, l * .28, 0, 0, asa); b.asas.push({ asa, l });
+    });
+    [-.03, .03].forEach(x => { const o = new THREE.Mesh(new THREE.BoxGeometry(.02, .02, .02), olho); o.position.set(x, .03, .16); g.add(o); });
+  }
+
+  const p = livreAleatoria(); b.x = p.x; b.z = p.z;
+  g.position.set(b.x, tipo === "rato" ? 0 : b.voo, b.z);
+  mundo.add(g);
+  return b;
+}
+
+function atualizarBichos(dt, t) {
+  bichos.forEach(b => {
+    const dp = Math.hypot(eu.x - b.x, eu.z - b.z);
+    let vel;
+    b.t -= dt;
+
+    if (b.tipo === "rato") {
+      const foge = dp < 5;                                    // rato foge de você
+      if (b.t <= 0) {
+        b.t = foge ? .3 : 1 + Math.random() * 2;
+        b.ang = foge ? Math.atan2(b.x - eu.x, b.z - eu.z) + (Math.random() - .5) * .8 : b.ang + (Math.random() - .5) * 2.5;
+        b.parado = !foge && Math.random() < .3;
+      }
+      vel = b.parado ? 0 : foge ? 3.4 : 1.1;
+      if (dp < 6 && Math.random() < dt * .4) toque(2200 + Math.random() * 800, .07, .06, "square");   // guincho
+    } else {
+      if (b.t <= 0) { b.t = 1 + Math.random() * 2; b.ang += (Math.random() - .5) * 2.2; }
+      vel = 2.6;
+      b.asas.forEach(a => a.asa.rotation.z = a.l * Math.sin(t / 45 + b.fase) * .7);                   // bater de asas
+    }
+
+    const dx = Math.sin(b.ang) * vel * dt, dz = Math.cos(b.ang) * vel * dt, o = { x: b.x, z: b.z };
+    mover(o, dx, dz, .25);
+    if (vel > 0 && Math.hypot(o.x - b.x, o.z - b.z) < vel * dt * .5) { b.ang += 1.5 + Math.random(); b.t = .2; }   // bateu na parede: vira
+    b.x = o.x; b.z = o.z;
+
+    b.g.position.set(b.x, b.tipo === "rato" ? 0 : b.voo + Math.sin(t / 400 + b.fase) * .25, b.z);
+    b.g.rotation.y = b.ang;
+  });
+}
+
+// liga os bichos ao jogo sem mexer no código original
+const _carregarOriginal = carregar;
+carregar = function (n, seed) {
+  _carregarOriginal(n, seed);
+  bichos = [];
+  for (let i = 0; i < 4 + n; i++) bichos.push(criarBicho("rato"));              // 4 ratos na fase 1, +1 por fase
+  for (let i = 0; i < 1 + Math.floor(n / 2); i++) bichos.push(criarBicho("morcego"));
+};
+
+const _loopOriginal = loop;
+let _ultBichos = 0;
+loop = function (t) {
+  _loopOriginal(t);
+  if (rodando) atualizarBichos(Math.min((t - _ultBichos) / 1000, .05), t);
+  _ultBichos = t;
+};
+
+// ===== ACRESCENTADO: INTERAÇÃO NO CO-OP =====
+const MSGS = { Digit1: "Venha aqui!", Digit2: "Cuidado, zumbi perto!", Digit3: "Achei uma pista!", Digit4: "Corre!" };
+const estiloCoop = "position:fixed;z-index:3;pointer-events:none;text-shadow:0 0 6px #000;";
+
+// caixa das mensagens (canto inferior direito)
+const chatBox = document.createElement("div");
+chatBox.style.cssText = estiloCoop + "right:1rem;bottom:1rem;display:grid;gap:.4rem;justify-items:end;max-width:20rem;";
+document.body.append(chatBox);
+
+function mostrarMsg(quem, texto, cor) {
+  const m = document.createElement("div");
+  m.textContent = quem + ": " + texto;
+  m.style.cssText = `padding:.4rem .8rem;background:#000c;border-right:3px solid ${cor};color:#e8c9a0;`;
+  chatBox.append(m);
+  while (chatBox.children.length > 4) chatBox.firstChild.remove();
+  setTimeout(() => m.remove(), 6000);
+}
+
+// seta que aponta para o parceiro
+const seta = document.createElement("div");
+seta.style.cssText = estiloCoop + "right:1rem;top:5rem;text-align:center;display:none;color:#4fd1e5;";
+seta.innerHTML = '<div style="font-size:2rem;line-height:1">⬆</div><div style="font-size:.85rem"></div>';
+document.body.append(seta);
+const setaIcone = seta.children[0], setaTexto = seta.children[1];
+
+// marcador de lugar (visível através das paredes)
+const rc = new THREE.Raycaster();
+function marcar(x, z, cor) {
+  const mat = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .85, depthTest: false, fog: false });
+  const m = new THREE.Group();
+  const raio = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 3, 8), mat); raio.position.y = 1.5;
+  const bola = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 12), mat); bola.position.y = .25;
+  [raio, bola].forEach(o => { o.renderOrder = 999; o.userData.marca = true; m.add(o); });
+  m.position.set(x, 0, z);
+  mundo.add(m);
+  setTimeout(() => m.parent && m.parent.remove(m), 8000);
+}
+
+function pingar() {
+  cam.updateMatrixWorld();
+  rc.setFromCamera({ x: 0, y: 0 }, cam);
+  const hit = rc.intersectObjects(mundo.children, true).find(h => h.object.isMesh && !h.object.userData.marca && h.distance > .5);
+  let p;
+  if (hit) p = hit.point;
+  else { const v = new THREE.Vector3(); cam.getWorldDirection(v); p = cam.position.clone().addScaledVector(v, 10); }
+  marcar(p.x, p.z, 0xffd24a);
+  enviar({ t: "ping", x: p.x, z: p.z });
+  mostrarMsg("Você", "marcou um lugar 📍", "#8a0f14");
+  toque(1200, .2, .15, "triangle");
+}
+
+addEventListener("keydown", e => {
+  if (e.repeat || !rodando || fim || !conn || !conn.open) return;
+  if (!$("#modal").hidden || !$("#ajuda").hidden) return;
+  if (MSGS[e.code]) {
+    enviar({ t: "chat", m: MSGS[e.code] });
+    mostrarMsg("Você", MSGS[e.code], "#8a0f14");
+    toque(500, .1, .1, "triangle");
+  }
+  if (e.code === "KeyQ") pingar();
+});
+
+// recebe as mensagens e marcações do parceiro (sem mexer no código original)
+const _ligarOriginal = ligar;
+ligar = function (c) {
+  _ligarOriginal(c);
+  c.on("open", () => aviso("Co-op: teclas 1 a 4 mandam mensagens · Q marca um lugar para o parceiro", 10000));
+  c.on("data", d => {
+    if (d.t === "chat" && typeof d.m === "string") {
+      mostrarMsg("Parceiro", d.m.slice(0, 60), "#4fd1e5");
+      toque(700, .12, .12, "triangle");
+    }
+    if (d.t === "ping" && Number.isFinite(d.x) && Number.isFinite(d.z)) {
+      marcar(d.x, d.z, 0x4fd1e5);
+      mostrarMsg("Parceiro", "marcou um lugar 📍", "#4fd1e5");
+      toque(1200, .2, .15, "triangle");
+    }
+  });
+};
+
+// seta do parceiro + alerta de zumbi perto dele
+let avisoZ = 0;
+function atualizarCoop(dt) {
+  if (!remoto || remoto.pos.y === undefined) { seta.style.display = "none"; return; }
+  const dx = remoto.pos.x - eu.x, dz = remoto.pos.z - eu.z, d = Math.hypot(dx, dz);
+  const s = Math.sin(eu.yaw), c = Math.cos(eu.yaw);
+  const ang = Math.atan2(dx * c - dz * s, -dx * s - dz * c);
+  setaIcone.style.transform = `rotate(${ang}rad)`;
+  setaTexto.textContent = `Parceiro · ${d.toFixed(0)} m`;
+  seta.style.display = d > 5 ? "block" : "none";
+
+  avisoZ -= dt;
+  if (avisoZ <= 0 && zumbis.some(zb => Math.hypot(zb.x - remoto.pos.x, zb.z - remoto.pos.z) < 6)) {
+    avisoZ = 6;
+    aviso("⚠ Tem um zumbi perto do seu parceiro!", 3000);
+    toque(300, .25, .15, "square");
+  }
+}
+
+const _loopCoop = loop;
+let _ultCoop = 0;
+loop = function (t) {
+  _loopCoop(t);
+  const dt = Math.min((t - _ultCoop) / 1000, .05);
+  _ultCoop = t;
+  if (rodando) atualizarCoop(dt);
+};
+
+// ===== ACRESCENTADO: CONTROLES DE TOQUE (CELULAR) =====
+const _celular = matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
+
+if (_celular) {
+  // modo leve: menos peso para o celular aguentar
+  R.setPixelRatio(1);
+  lanterna.castShadow = false;
+  resize();
+
+  const estilo = document.createElement("style");
+  estilo.textContent = `
+    #jogo { touch-action: none; }
+    .tc { position: fixed; z-index: 3; display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    #tc-base { left: 5vmin; bottom: 7vmin; width: 30vmin; height: 30vmin; border-radius: 50%; background: #0006; border: 2px solid #8a0f1499; }
+    #tc-knob { position: absolute; left: 50%; top: 50%; width: 13vmin; height: 13vmin; margin: -6.5vmin 0 0 -6.5vmin; border-radius: 50%; background: #8a0f14aa; border: 2px solid #d9d4c7aa; pointer-events: none; }
+    .tc-btn { width: 15vmin; height: 15vmin; border-radius: 50%; background: #0008; border: 2px solid #8a0f14; color: #d9d4c7; font: bold 4vmin Georgia, serif; align-items: center; justify-content: center; }
+    .tc-btn.on { background: #8a0f14; }
+    #tc-tela { width: 10vmin; height: 10vmin; font-size: 5vmin; }
+  `;
+  document.head.append(estilo);
+
+  const mk = (id, cls, txt) => { const d = document.createElement("div"); d.id = id; d.className = cls; if (txt) d.textContent = txt; document.body.append(d); return d; };
+  document.addEventListener("contextmenu", e => { if (e.target.closest(".tc") || e.target.id === "jogo") e.preventDefault(); });
+
+  // ---- direcional (andar / correr) ----
+  const base = mk("tc-base", "tc"), knob = document.createElement("div");
+  knob.id = "tc-knob"; base.append(knob);
+  let jid = null;
+  const TECLAS_MOV = ["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft"];
+  const soltarJoy = () => { TECLAS_MOV.forEach(k => teclas[k] = false); knob.style.transform = ""; jid = null; };
+  const moverJoy = t => {
+    const r = base.getBoundingClientRect(), R0 = r.width / 2;
+    let dx = t.clientX - (r.left + R0), dy = t.clientY - (r.top + R0);
+    const d = Math.hypot(dx, dy), k = d > R0 ? R0 / d : 1; dx *= k; dy *= k;
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const nx = dx / R0, ny = dy / R0;
+    teclas.KeyW = ny < -.3; teclas.KeyS = ny > .3; teclas.KeyA = nx < -.3; teclas.KeyD = nx > .3;
+    teclas.ShiftLeft = Math.hypot(nx, ny) > .95;   // empurrou até o fim = corre
+  };
+  base.addEventListener("touchstart", e => { e.preventDefault(); const t = e.changedTouches[0]; jid = t.identifier; moverJoy(t); }, { passive: false });
+  base.addEventListener("touchmove", e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === jid) moverJoy(t); }, { passive: false });
+  const fimJoy = e => { for (const t of e.changedTouches) if (t.identifier === jid) soltarJoy(); };
+  base.addEventListener("touchend", fimJoy); base.addEventListener("touchcancel", fimJoy);
+
+  // ---- arrastar o dedo na tela para olhar ----
+  const tela = $("#jogo"); let lid = null, lx = 0, ly = 0;
+  tela.addEventListener("touchstart", e => { if (!rodando || lid !== null) return; const t = e.changedTouches[0]; lid = t.identifier; lx = t.clientX; ly = t.clientY; }, { passive: true });
+  tela.addEventListener("touchmove", e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) if (t.identifier === lid) {
+      eu.yaw -= (t.clientX - lx) * .005;
+      eu.pitch = Math.max(-1.3, Math.min(1.3, eu.pitch - (t.clientY - ly) * .005));
+      lx = t.clientX; ly = t.clientY;
+    }
+  }, { passive: false });
+  const fimOlhar = e => { for (const t of e.changedTouches) if (t.identifier === lid) lid = null; };
+  tela.addEventListener("touchend", fimOlhar); tela.addEventListener("touchcancel", fimOlhar);
+
+  // ---- botões ----
+  const botao = (id, txt, dir, baixo, press, solta) => {
+    const b = mk(id, "tc tc-btn", txt); b.style.right = dir; b.style.bottom = baixo;
+    b.addEventListener("touchstart", e => { e.preventDefault(); b.classList.add("on"); press(); }, { passive: false });
+    const fim = e => { e.preventDefault(); b.classList.remove("on"); solta && solta(); };
+    b.addEventListener("touchend", fim, { passive: false }); b.addEventListener("touchcancel", fim, { passive: false });
+    return b;
+  };
+  botao("tc-e", "E", "6vmin", "10vmin", () => usar());
+  botao("tc-pulo", "PULO", "23vmin", "5vmin", () => teclas.Space = true, () => teclas.Space = false);
+  botao("tc-lan", "🔦", "6vmin", "28vmin", () => { lanternaOn = !lanternaOn; lanterna.visible = lanternaOn; });
+  const bPing = botao("tc-ping", "📍", "23vmin", "24vmin", () => { if (typeof pingar === "function") pingar(); });
+
+  // tela cheia + horizontal
+  const bTela = mk("tc-tela", "tc tc-btn", "⛶");
+  bTela.style.left = "50%"; bTela.style.bottom = "2vmin"; bTela.style.marginLeft = "-5vmin";
+  bTela.addEventListener("touchstart", e => {
+    e.preventDefault();
+    const el = document.documentElement;
+    (el.requestFullscreen ? el.requestFullscreen() : Promise.resolve())
+      .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"))
+      .catch(() => {});
+  }, { passive: false });
+
+  // mostra os controles só durante o jogo
+  setInterval(() => {
+    const jogando = rodando && !fim && $("#modal").hidden && $("#ajuda").hidden && $("#fimtela").hidden && $("#aviso-mobile")?.hidden !== false;
+    document.querySelectorAll(".tc").forEach(el => el.style.display = jogando ? (el.classList.contains("tc-btn") ? "flex" : "block") : "none");
+    if (!(conn && conn.open && typeof pingar === "function")) bPing.style.display = "none";
+    if (!jogando) soltarJoy();
+  }, 250);
+}
+
+// ===== ACRESCENTADO: ARMAS (faca, pistola, espingarda) + MAPA DO AMIGO =====
+const ARMAS = [
+  { n: "Faca", ic: "🔪", cd: .5, alc: 2.4, dano: 1, raio: .9, balas: 0 },
+  { n: "Pistola", ic: "🔫", cd: .32, alc: 40, dano: 1.5, raio: .5, balas: 1 },
+  { n: "Espingarda", ic: "💥", cd: .9, alc: 14, dano: .9, raio: .5, balas: 2, pel: 6, aber: .07 }
+];
+let armaAtual = 1, municao = 20, cdArma = 0, recuo = 0, atirando = false, caixasMun = [], fxList = [], acertoT = 0, mapaOn = true, semBalaT = 0;
+const _ehCel = matchMedia("(pointer: coarse)").matches;
+const _bs = () => typeof bichos !== "undefined" ? bichos : [];
+const rcArma = new THREE.Raycaster();
+
+// ---------- arma na mão (primeira pessoa) ----------
+const vm = new THREE.Group(); vm.position.set(.26, -.24, -.5); cam.add(vm);
+const parteVM = (w, h, d, mat, x, y, z, pai) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.frustumCulled = false; pai.add(m); return m; };
+const matAco = std(0xb8bcc2, .25, .9), matFerro = std(0x1c1f23, .35, .8), matMadeira = std(0x5a3a26, .8);
+const modelos = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+parteVM(.035, .05, .16, matFerro, 0, 0, .02, modelos[0]); parteVM(.015, .055, .3, matAco, 0, .01, -.2, modelos[0]);
+parteVM(.05, .07, .26, matFerro, 0, 0, -.1, modelos[1]); parteVM(.045, .13, .06, matFerro, 0, -.09, .02, modelos[1]);
+parteVM(.045, .045, .75, matFerro, 0, .02, -.3, modelos[2]); parteVM(.06, .06, .22, matMadeira, 0, -.03, -.25, modelos[2]);
+parteVM(.06, .09, .3, matFerro, 0, -.02, .05, modelos[2]); parteVM(.05, .08, .3, matMadeira, 0, -.04, .3, modelos[2]);
+modelos.forEach(m => vm.add(m));
+const lampTiro = new THREE.PointLight(0xffc870, 0, 12); lampTiro.position.set(0, 0, -1); cam.add(lampTiro);
+
+function selecionarArma(i) {
+  armaAtual = (i + 3) % 3; modelos.forEach((m, k) => m.visible = k === armaAtual);
+  cdArma = Math.max(cdArma, .2); toque(400, .05, .1, "square");
+}
+selecionarArma(1);
+
+// ---------- interface: mira, arma/munição, mapa ----------
+const mira = document.createElement("div");
+mira.style.cssText = "position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#d9d4c7cc;z-index:3;pointer-events:none;display:none;";
+document.body.append(mira);
+
+const armaHud = document.createElement("div");
+armaHud.style.cssText = "position:fixed;z-index:3;pointer-events:none;text-shadow:0 0 6px #000;padding:.4rem .8rem;background:#000a;border-left:3px solid #8a0f14;color:#e8c9a0;display:none;left:1rem;bottom:" + (_ehCel ? "40vmin" : "1rem") + ";";
+document.body.append(armaHud);
+
+const CEL = _ehCel ? 5 : 9;
+const mapaCv = document.createElement("canvas"); mapaCv.width = 21 * CEL; mapaCv.height = 15 * CEL + 16;
+mapaCv.style.cssText = "position:fixed;z-index:3;pointer-events:none;right:" + (_ehCel ? ".5rem" : "1rem") + ";top:5rem;background:#000b;border:1px solid #8a0f14;display:none;";
+document.body.append(mapaCv);
+const mapaCtx = mapaCv.getContext("2d");
+
+function desenharMapa() {
+  const c = mapaCtx, W = mapaCv.width;
+  c.clearRect(0, 0, W, mapaCv.height);
+  for (let z = 0; z < 15; z++) for (let x = 0; x < 21; x++) {
+    const ch = grade[z][x];
+    c.fillStyle = ch === "#" ? "#4a515a" : ch === "D" ? "#c22" : ch === "X" ? "#d80" : ch === "E" ? "#2d6" : "AMB".includes(ch) ? "#2a3038" : "#0b0d10";
+    c.fillRect(x * CEL, z * CEL, CEL, CEL);
+  }
+  const P = (wx, wz) => [wx / T * CEL, wz / T * CEL];
+  const seta2 = (wx, wz, yaw, cor, r) => {
+    const [x, y] = P(wx, wz), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    c.fillStyle = cor; c.beginPath();
+    c.moveTo(x + fx * r * 1.6, y + fz * r * 1.6);
+    c.lineTo(x - fz * r * .9 - fx * r * .7, y + fx * r * .9 - fz * r * .7);
+    c.lineTo(x + fz * r * .9 - fx * r * .7, y - fx * r * .9 - fz * r * .7);
+    c.closePath(); c.fill();
+  };
+  const parc = remoto && remoto.pos && remoto.pos.y !== undefined ? remoto.pos : null;
+  // zumbis só aparecem quando estão perto de alguém
+  zumbis.forEach(zb => {
+    if (zb.morto) return;
+    const perto = Math.hypot(zb.x - eu.x, zb.z - eu.z) < 12 || (parc && Math.hypot(zb.x - parc.x, zb.z - parc.z) < 12);
+    if (!perto) return;
+    const [x, y] = P(zb.x, zb.z); c.fillStyle = "#f33"; c.beginPath(); c.arc(x, y, CEL * .4, 0, 7); c.fill();
+  });
+  if (parc) {
+    const [x, y] = P(parc.x, parc.z);
+    c.strokeStyle = "#4fd1e5"; c.lineWidth = 1; c.beginPath(); c.arc(x, y, CEL * 1.1, 0, 7); c.stroke();
+    seta2(parc.x, parc.z, parc.yaw || 0, "#4fd1e5", CEL * .6);
+  }
+  seta2(eu.x, eu.z, eu.yaw, "#ffffff", CEL * .6);
+  c.font = (_ehCel ? 8 : 10) + "px sans-serif"; c.textBaseline = "middle";
+  const ty = 15 * CEL + 8;
+  c.fillStyle = "#fff"; c.fillText("● você", 4, ty);
+  c.fillStyle = "#4fd1e5";
+  c.fillText(parc ? "● amigo " + Math.hypot(parc.x - eu.x, parc.z - eu.z).toFixed(0) + " m" : "● amigo: --", W * .4, ty);
+}
+
+// ---------- tiro ----------
+function danoZumbi(i, d, dx, dz, e) {
+  const zb = zumbis[i]; if (!zb || zb.morto) return;
+  d = Math.min(3, Math.max(0, d)); e = Math.min(1.5, Math.max(0, e));
+  if (zb.hp === undefined) zb.hp = zb.boss ? 14 : 3 + Math.floor(nivel / 2);
+  zb.hp -= d;
+  const L = Math.hypot(dx, dz) || 1, o = { x: zb.x, z: zb.z };
+  mover(o, dx / L * e, dz / L * e, .45); zb.x = o.x; zb.z = o.z;
+  if (zb.hp <= 0) {
+    zb.morto = true; zb.p = null; zb.x = zb.z = -1000; zb.g.visible = false; zb.g.position.set(-1000, 0, -1000);
+    aviso("Zumbi eliminado!", 1800);
+  }
+}
+const aplicarDano = (i, d, dx, dz, e) => host ? danoZumbi(i, d, dx, dz, e) : enviar({ t: "dano", i, d, dx, dz, e });
+
+function faisca(x, y, z, cor) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(.15, 8, 8), new THREE.MeshBasicMaterial({ color: cor }));
+  m.position.set(x, y, z); mundo.add(m); fxList.push({ m, t: .25 });
+}
+
+function disparo(o, d, a, alvosG) {
+  rcArma.set(o, d); rcArma.far = a.alc;
+  const ehAlvo = ob => { while (ob) { if (alvosG.has(ob)) return true; ob = ob.parent; } return false; };
+  const h = rcArma.intersectObjects(mundo.children, true).find(h => h.object.isMesh && !h.object.userData.marca && !ehAlvo(h.object) && h.distance > .05);
+  let bt = h ? h.distance : a.alc, melhor = null;
+  const teste = (cx, cy, cz, r, tipo, i) => {
+    const vx = cx - o.x, vy = cy - o.y, vz = cz - o.z, tca = vx * d.x + vy * d.y + vz * d.z;
+    if (tca < 0 || tca > bt) return;
+    if (vx * vx + vy * vy + vz * vz - tca * tca > r * r) return;
+    bt = tca; melhor = { tipo, i, x: cx, y: cy, z: cz };
+  };
+  zumbis.forEach((zb, i) => { if (zb.morto) return; const s = zb.boss ? 1.3 : 1; [.5, 1, 1.5].forEach(y => teste(zb.x, y * s, zb.z, a.raio * s, "z", i)); });
+  _bs().forEach((b, i) => teste(b.x, b.tipo === "rato" ? .15 : b.g.position.y, b.z, b.tipo === "rato" ? .45 : .55, "b", i));
+  if (!melhor) return 0;
+  if (melhor.tipo === "z") { aplicarDano(melhor.i, a.dano, d.x, d.z, a.pel ? 1 : a.balas ? .35 : .5); faisca(melhor.x, 1.1, melhor.z, 0xaa0000); }
+  else { const b = _bs()[melhor.i]; if (b) { mundo.remove(b.g); _bs().splice(melhor.i, 1); faisca(melhor.x, melhor.y, melhor.z, 0x880000); } }
+  return 1;
+}
+
+function atirar() {
+  const a = ARMAS[armaAtual];
+  if (a.balas > municao) {
+    cdArma = .35; toque(120, .05, .2, "square");
+    if (semBalaT <= 0) { aviso("Sem munição! Use a faca (Z) ou ache caixas verdes.", 2500); semBalaT = 2; }
+    return;
+  }
+  municao -= a.balas; cdArma = a.cd; recuo = 1;
+  if (armaAtual === 0) toque(1100, .07, .12, "sawtooth");
+  else if (armaAtual === 1) { toque(160, .12, .5, "sawtooth"); toque(70, .18, .5, "square"); }
+  else { toque(110, .25, .7, "sawtooth"); toque(45, .35, .7, "square"); }
+  if (a.balas) { lampTiro.intensity = 3; if (host) alerta = Math.max(alerta, 2.5); enviar({ t: "tiro" }); }
+  cam.updateMatrixWorld();
+  const o = cam.getWorldPosition(new THREE.Vector3()), base = cam.getWorldDirection(new THREE.Vector3());
+  const alvosG = new Set([...zumbis.map(z => z.g), ..._bs().map(b => b.g)]);
+  let acertos = 0;
+  for (let p = 0; p < (a.pel || 1); p++) {
+    const d = base.clone();
+    if (a.aber) { d.x += (Math.random() - .5) * a.aber * 2; d.y += (Math.random() - .5) * a.aber * 2; d.z += (Math.random() - .5) * a.aber * 2; d.normalize(); }
+    acertos += disparo(o, d, a, alvosG);
+  }
+  if (acertos) { acertoT = .15; toque(180, .08, .3, "square"); }
+}
+
+// ---------- caixas de munição ----------
+function criarMunicao() {
+  const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(.45, .28, .3), new THREE.MeshBasicMaterial({ color: 0x4cff6a }));
+  m.userData.marca = true; g.add(m);
+  const p = livreAleatoria(); g.position.set(p.x, .4, p.z); mundo.add(g);
+  caixasMun.push({ g, x: p.x, z: p.z, f: Math.random() * 6 });
+}
+const _carregarArmas = carregar;
+carregar = function (n, seed) {
+  _carregarArmas(n, seed);
+  caixasMun = []; fxList = [];
+  for (let i = 0; i < 7; i++) criarMunicao();
+  municao = Math.max(municao, n === 0 ? 20 : 14);
+  if (n === 0) setTimeout(() => aviso("Armas: clique atira · R troca · Z faca · X pistola · C espingarda · M mapa", 9000), 8500);
+};
+
+// ---------- atualização a cada quadro ----------
+let _mapaT = 0, _hudTxt = "";
+function atualizarArmas(dt, t) {
+  const vivo = rodando && !fim && comecou;
+  const ativo = vivo && $("#modal").hidden && $("#ajuda").hidden;
+  vm.visible = ativo; mira.style.display = ativo ? "block" : "none";
+  armaHud.style.display = vivo ? "block" : "none";
+  mapaCv.style.display = vivo && mapaOn ? "block" : "none";
+  if (typeof seta !== "undefined" && mapaOn) seta.style.display = "none";   // o mapa já mostra o amigo
+  if (!vivo) { atirando = false; return; }
+
+  const txt = ARMAS[armaAtual].ic + " " + ARMAS[armaAtual].n + "  ·  Munição: " + municao;
+  if (txt !== _hudTxt) { armaHud.textContent = txt; _hudTxt = txt; }
+  _mapaT -= dt; if (mapaOn && _mapaT <= 0) { _mapaT = .066; desenharMapa(); }
+  if (!ativo) { atirando = false; return; }
+
+  cdArma -= dt; semBalaT -= dt; recuo = Math.max(0, recuo - dt * 5);
+  if (atirando && cdArma <= 0) atirar();
+  lampTiro.intensity = Math.max(0, lampTiro.intensity - dt * 40);
+  const k = recuo;
+  if (armaAtual === 0) { vm.position.set(.26 - k * .18, -.24 + k * .04, -.5 - k * .25); vm.rotation.set(-k * .6, k * .5, 0); }
+  else { vm.position.set(.26, -.24 + k * .03, -.5 + k * .12); vm.rotation.set(k * .2, 0, 0); }
+
+  acertoT -= dt;
+  mira.style.background = acertoT > 0 ? "#ff3030" : "#d9d4c7cc";
+  mira.style.transform = acertoT > 0 ? "scale(2.2)" : "none";
+
+  for (let i = fxList.length - 1; i >= 0; i--) {
+    const f = fxList[i]; f.t -= dt; f.m.scale.setScalar(Math.max(.01, f.t / .25));
+    if (f.t <= 0) { mundo.remove(f.m); fxList.splice(i, 1); }
+  }
+  for (let i = caixasMun.length - 1; i >= 0; i--) {
+    const p = caixasMun[i]; p.g.rotation.y += dt * 2; p.g.position.y = .4 + Math.sin(t / 300 + p.f) * .08;
+    if (Math.hypot(eu.x - p.x, eu.z - p.z) < 1.3) {
+      municao += 6; mundo.remove(p.g); caixasMun.splice(i, 1);
+      aviso("+6 munição", 2000); toque(800, .1, .15, "triangle");
+    }
+  }
+}
+const _loopArmas = loop;
+let _ultArmas = 0;
+loop = function (t) {
+  _loopArmas(t);
+  const dt = Math.min((t - _ultArmas) / 1000, .05); _ultArmas = t;
+  atualizarArmas(dt, t);
+};
+
+// ---------- controles (computador) ----------
+addEventListener("mousedown", e => { if (e.button === 0 && document.pointerLockElement === $("#jogo")) atirando = true; });
+addEventListener("mouseup", e => { if (e.button === 0) atirando = false; });
+addEventListener("wheel", e => { if (document.pointerLockElement === $("#jogo")) selecionarArma(armaAtual + (e.deltaY > 0 ? 1 : -1)); }, { passive: true });
+addEventListener("keydown", e => {
+  if (e.repeat || !rodando || fim) return;
+  if (!$("#modal").hidden || !$("#ajuda").hidden) return;
+  if (e.code === "KeyR") selecionarArma(armaAtual + 1);
+  if (e.code === "KeyZ") selecionarArma(0);
+  if (e.code === "KeyX") selecionarArma(1);
+  if (e.code === "KeyC") selecionarArma(2);
+  if (e.code === "KeyM") mapaOn = !mapaOn;
+});
+
+// ---------- controles (celular) ----------
+if (_ehCel && $("#tc-base")) {
+  const mkb = (id, txt, dir, baixo, press, solta) => {
+    const b = document.createElement("div"); b.id = id; b.className = "tc tc-btn"; b.textContent = txt;
+    b.style.right = dir; b.style.bottom = baixo; document.body.append(b);
+    b.addEventListener("touchstart", e => { e.preventDefault(); b.classList.add("on"); press(); }, { passive: false });
+    const fimT = e => { e.preventDefault(); b.classList.remove("on"); solta && solta(); };
+    b.addEventListener("touchend", fimT, { passive: false }); b.addEventListener("touchcancel", fimT, { passive: false });
+  };
+  mkb("tc-fogo", "🔫", "40vmin", "12vmin", () => { atirando = true; }, () => { atirando = false; });
+  mkb("tc-troca", "⇄", "40vmin", "30vmin", () => selecionarArma(armaAtual + 1));
+}
+
+// ---------- online: dano e barulho de tiro entre os jogadores ----------
+const _ligarArmas = ligar;
+ligar = function (c) {
+  _ligarArmas(c);
+  c.on("data", d => {
+    if (d.t === "dano" && host && Number.isFinite(d.i)) danoZumbi(d.i, +d.d || 0, +d.dx || 0, +d.dz || 0, +d.e || 0);
+    if (d.t === "tiro") { toque(110, .12, .15, "sawtooth"); if (host) alerta = Math.max(alerta, 2.5); }
+  });
+};

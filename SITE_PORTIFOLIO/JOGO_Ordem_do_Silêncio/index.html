@@ -7,6 +7,25 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <div id="aviso-mobile" class="tela aviso-mobile" hidden>
+    <h1>ORDEM DO SILÊNCIO</h1>
+    <p class="sub">
+      📱 Jogando no celular? Gire o aparelho para a <strong>horizontal</strong>.<br>
+      <strong>Esquerda:</strong> direcional para andar (empurre até o fim para correr).<br>
+      <strong>Direita:</strong> arraste o dedo na tela para olhar. Use os botões <strong>E</strong>, <strong>PULO</strong> e 🔦.
+    </p>
+    <div class="botoes">
+      <a href="../projetos.html" class="btn-voltar-jogo">⇦ Voltar ao portfólio</a>
+      <button type="button" id="aviso-continuar">Entendi, jogar</button>
+    </div>
+  </div>
+    <div class="botoes">
+      <a href="../projetos.html" class="btn-voltar-jogo">⇦ Voltar ao portfólio</a>
+      <button type="button" id="aviso-continuar">Tentar mesmo assim</button>
+    </div>
+  </div>
+  <!-- FIM DO ACRESCENTADO -->
+
   <canvas id="jogo"></canvas>
   <div id="susto"></div>
   <div id="hud" hidden>
@@ -42,7 +61,11 @@
         <h3>2 jogadores</h3>
         <p>Um clica em <b>Criar sala</b> e passa o código de 4 letras. O outro digita o código e entra, de outro computador. As pistas e as portas abertas são compartilhadas.</p></div>
     </div>
-    <button id="fechaAjuda">Entendi</button>
+    <!-- ACRESCENTADO: botão de voltar -->
+    <div class="botoes">
+      <button id="fechaAjuda">Entendi</button>
+      <a href="../projetos.html" class="btn-voltar-jogo">⇦ Voltar ao portfólio</a>
+    </div>
   </main>
 
   <main id="fimtela" class="tela" hidden>
@@ -63,9 +86,28 @@
     </div>
     <p class="sub" id="status"></p>
     <p class="controles">W A S D andar · Shift correr · mouse olhar (clique na tela) · E interagir · F lanterna</p>
+    <!-- ACRESCENTADO: botão de voltar no menu -->
+    <div class="botoes">
+      <a href="../projetos.html" class="btn-voltar-jogo">⇦ Voltar ao portfólio</a>
+    </div>
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="script.js"></script>
+
+  <!-- ACRESCENTADO: lógica do aviso de celular -->
+  <script>
+    const ehCelular =
+      window.matchMedia('(pointer: coarse)').matches ||
+      /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
+
+    const avisoMobile = document.getElementById('aviso-mobile');
+    if (ehCelular) avisoMobile.hidden = false;
+
+    document.getElementById('aviso-continuar').onclick = function () {
+      avisoMobile.hidden = true;
+    };
+  </script>
+  <!-- FIM DO ACRESCENTADO -->
 </body>
 </html>

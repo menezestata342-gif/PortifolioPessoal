@@ -373,7 +373,13 @@ address {
   top: 0.5rem;
   left: 1rem;
   z-index: 100;
+  
 }
+
+.btn-voltar.badge {
+  box-shadow: 0 6px 14px rgba(79, 209, 229, 0.4) !important;
+}
+
 /* Cartõezinhos do Sobre */
 .mini-grid {
   display: grid;
@@ -418,8 +424,9 @@ body {
 }
 
 .badge:hover{transform: translateY(-3px);
-
 }
+
+
 
 .projeto img { width: 100%; height: auto; border-radius: 8px; display: block; margin-bottom: 1rem; }
 .projeto-tags { font-family: "JetBrains Mono", monospace; font-size: .85rem; opacity: .75; }
