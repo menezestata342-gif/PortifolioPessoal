@@ -263,6 +263,11 @@ address {
   margin-bottom: 1.25rem;
 }
 
+.info-title span{
+  color: #168cff;
+  text-shadow: 0 0 15px rgba (22, 140, 255, 0.6);
+}
+
 .info-title span {
   color: var(--color-accent);
 }
