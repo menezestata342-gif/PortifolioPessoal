@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Thais Menezes- Desenvolvedora</title>
+
+  <!-- Favicon -->
+  <link rel="icon" href="assets/favicon.svg">
+
+  <!-- Fontes Google -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Folha de Estilo -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Link de acessibilidade para o teclado -->
+  <a href="#home" class="skip-link">Pular para a Home</a>
+
+  <!-- Navegação -->
+  <header id="topo" class="site-header" data-site-header>
+    <div class="container header-inner">
+      <a href="#home" class="brand-logo" aria-label="Thais Menezes - Página Inicial">
+        <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+        <span class="brand-text">Thais Menezes<span class="brand-accent">.dev</span></span>
+      </a>
+
+      <!-- Controle checkbox invisível -->
+      <input
+        type="checkbox"
+        id="nav-toggle"
+        class="nav-toggle-input"
+        aria-label="Abrir ou fechar menu de navegação"
+        data-nav-checkbox
+      >
+      <label
+        for="nav-toggle"
+        class="nav-toggle-btn"
+        aria-controls="primary-navigation"
+        data-nav-toggle
+      >
+        <span class="hamburger-lines" aria-hidden="true"></span>
+        <span class="sr-only">Menu</span>
+      </label>
+
+      <nav
+        id="primary-navigation"
+        class="primary-nav"
+        aria-label="Navegação principal"
+        data-nav-menu
+      >
+        <ul class="nav-list">
+          <li class="nav-item">
+            <a href="#home" class="nav-link" data-nav-link>Início</a>
+          </li>
+          <li class="nav-item">
+            <a href="sobre.html" class="nav-link" data-nav-link>Sobre</a>
+          </li>
+          <li class="nav-item">
+            <a href="habilidades.html" class="nav-link" data-nav-link>Habilidades</a>
+          </li>
+          <li class="nav-item">
+            <a href="projetos.html" class="nav-link" data-nav-link>Projetos</a>
+          </li>
+          <li class="nav-item">
+            <a href="experiencias.html" class="nav-link" data-nav-link>Experiências</a>
+          </li>
+          <li class="nav-item">
+            <a href="contato.html" class="nav-link" data-nav-link>Contato</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Sessão Main -->
+  <main>
+    <!-- Principais Informações -->
+    <section id="home" class="info">
+      <div class="container info-grid">
+        <!-- Coluna de Apresentação -->
+        <div>
+          <span class="badge">● Disponível para novos projetos</span>
+          <p class="info-subtitle">
+            Olá, eu sou <strong>"Thais Menezes"</strong> — Desenvolvedora Full Stack
+          </p>
+          <h1 class="info-title">
+            Aluna Técnico de <span> Informática <span data-typed></span></span>
+          </h1>
+          <p class="info-text">
+            "Sou uma desenvolvedora apaixonada por criar soluções digitais que impactam positivamente a vida das pessoas. com habilidades em desenvolvimento web, estou sempre em busca de novas tecnologias e desafios para aprimorar minhas habilidades e entregar resultados de alta qualidade."
+          </p>
+        </div>
+
+        <!-- Coluna da Direita: Cartão de Código Decorativo -->
+        <aside class="card code-card" aria-label="Resumo técnico">
+          <div class="code-dots">
+            <span></span><span></span><span></span>
+            <small>developer.config.js</small>
+          </div>
+          <div class="info-card">
+            <pre class="code-block"><code>
+            const desenvolvedora = {
+            nome: "Thais Menezes",
+            foco: "Full Stack Web",
+            stack: ["HTML5", "CSS3", "JavaScript", "SQL"],
+            disponivel: true};
+            </code></pre>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
